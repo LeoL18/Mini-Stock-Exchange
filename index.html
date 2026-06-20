@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Exchange</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #121212;
+      --panel-2: #181818;
+      --panel-3: #202020;
+      --line: #333333;
+      --text: #f2f4ff;
+      --muted: #a8adbf;
+      --teal: #86d9d3;
+      --green: #55d46e;
+      --red: #ef4c67;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+    }
+
+    .wrap {
+      width: min(1440px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: 12px 0 18px;
+    }
+
+    .title {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4vw, 4rem);
+      line-height: 0.92;
+      letter-spacing: -0.05em;
+      text-transform: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(340px, 0.7fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .left-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    .card h2 {
+      margin: 0;
+      padding: 16px 18px 0;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .body { padding: 16px 18px 18px; }
+
+    .field, select, button {
+      font: inherit;
+      border-radius: 0;
+    }
+
+    .field, select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      background: #0b0b0b;
+      color: var(--text);
+      outline: none;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      background: var(--panel-3);
+      color: var(--text);
+    }
+
+    button.primary {
+      background: #b8fff7;
+      color: #08111a;
+      border-color: #b8fff7;
+    }
+    button.good {
+      background: var(--green);
+      color: #07110a;
+      border-color: var(--green);
+    }
+    button.bad {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .chart-shell { padding: 10px 12px 12px; }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding: 0 6px;
+      align-items: baseline;
+    }
+    .chart-header strong { font-size: 1.02rem; }
+    .chart-header span { color: var(--muted); font-size: 0.86rem; }
+
+    .chart {
+      width: 100%;
+      height: 260px;
+      display: block;
+      border: 1px solid var(--line);
+      background: #101010;
+    }
+
+    .book-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .book-table {
+      border: 1px solid var(--line);
+      border-radius: 0;
+      overflow: hidden;
+      background: #111111;
+    }
+
+    .book-table .head,
+    .book-table .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .book-table .head {
+      background: var(--panel-3);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.76rem;
+    }
+
+    .book-table .head div,
+    .book-table .row div {
+      padding: 10px 12px;
+      border-right: 1px solid var(--line);
+    }
+
+    .book-table .row {
+      border-top: 1px solid var(--line);
+      color: var(--text);
+    }
+    .book-table.asks .row { color: #ffd0d8; }
+    .book-table.bids .row { color: #d0ffe1; }
+
+    .quote-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .quote-box {
+      border: 1px solid var(--line);
+      background: #111111;
+      padding: 12px 14px;
+    }
+
+    .quote-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.75rem;
+      margin-bottom: 8px;
+    }
+    .quote-value { font-size: 1.25rem; font-weight: 800; }
+    .quote-meta { margin-top: 4px; color: var(--muted); font-size: 0.85rem; }
+
+    .trade-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .seg button {
+      background: var(--panel-2);
+    }
+    .seg button.active.buy {
+      background: var(--green);
+      color: #07110a;
+      border-color: var(--green);
+    }
+    .seg button.active.sell {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .group { display: grid; gap: 6px; }
+    .label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .two-up {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .market-list {
+      display: grid;
+      gap: 10px;
+      max-height: 170px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .market-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      background: #111111;
+      padding: 12px 14px;
+    }
+
+    .market-item .ticker { font-weight: 800; }
+    .market-item .meta { color: var(--muted); font-size: 0.84rem; margin-top: 3px; }
+
+    .small { font-size: 0.88rem; }
+    .muted { color: var(--muted); }
+
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 1fr; }
+      .quote-strip, .two-up { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">Stock Exchange</h1>
+
+    <section class="layout">
+      <div class="left-stack">
+        <article class="card">
+          <h2>Past Traded Prices</h2>
+          <div class="chart-shell">
+            <div class="chart-header">
+              <strong id="chartTitle">No market selected</strong>
+              <span id="chartMeta">Waiting for trades</span>
+            </div>
+            <svg id="chart" class="chart" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
+            <div class="quote-strip">
+              <div class="quote-box">
+                <div class="quote-label">Best Bid</div>
+                <div id="bestBid" class="quote-value">-</div>
+                <div id="bidMeta" class="quote-meta">No bids yet</div>
+              </div>
+              <div class="quote-box">
+                <div class="quote-label">Best Offer</div>
+                <div id="bestAsk" class="quote-value">-</div>
+                <div id="askMeta" class="quote-meta">No asks yet</div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Book</h2>
+          <div class="body book-grid">
+            <div class="book-table asks">
+              <div class="head"><div>Offer</div><div>Qty</div></div>
+              <div id="asks"></div>
+            </div>
+            <div class="book-table bids">
+              <div class="head"><div>Bid</div><div>Qty</div></div>
+              <div id="bids"></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <h2>Trade Desk</h2>
+        <div class="body trade-grid">
+          <div class="group">
+            <div class="label">Market ID</div>
+            <input id="orderMarket" class="field" placeholder="Enter market ID" />
+          </div>
+
+          <div class="seg">
+            <button id="buyBtn" class="active buy" type="button">Buy</button>
+            <button id="sellBtn" class="sell" type="button">Sell</button>
+          </div>
+
+          <div class="two-up">
+            <div class="group">
+              <div class="label">Quantity</div>
+              <input id="qtyInput" class="field" type="number" min="0" step="0.01" placeholder="10" />
+            </div>
+            <div class="group">
+              <div class="label">Price</div>
+              <input id="priceInput" class="field" type="number" min="0" step="0.01" placeholder="100.50" />
+            </div>
+          </div>
+
+          <button id="placeBtn" class="primary" type="button">Place Order</button>
+
+          <div class="group">
+            <div class="label">Create Market</div>
+            <div class="two-up">
+              <input id="tickerInput" class="field" placeholder="Ticker, e.g. AAPL" />
+              <button id="createBtn" type="button">Create</button>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="label">Markets</div>
+            <div id="markets" class="market-list"></div>
+          </div>
+
+          <div class="group">
+            <div class="label">Cancel Order</div>
+            <div class="two-up">
+              <input id="cancelMarket" class="field" placeholder="Market ID" />
+              <input id="cancelOrder" class="field" placeholder="Order ID" />
+            </div>
+            <button id="cancelBtn" class="bad" type="button">Cancel</button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      socket: null,
+      activeMarket: null,
+      side: 'buy',
+      tradePricesByMarket: {},
+    };
+
+    const els = {
+      chart: document.getElementById('chart'),
+      chartTitle: document.getElementById('chartTitle'),
+      chartMeta: document.getElementById('chartMeta'),
+      bestBid: document.getElementById('bestBid'),
+      bestAsk: document.getElementById('bestAsk'),
+      bidMeta: document.getElementById('bidMeta'),
+      askMeta: document.getElementById('askMeta'),
+      asks: document.getElementById('asks'),
+      bids: document.getElementById('bids'),
+      markets: document.getElementById('markets'),
+      orderMarket: document.getElementById('orderMarket'),
+      buyBtn: document.getElementById('buyBtn'),
+      sellBtn: document.getElementById('sellBtn'),
+      qtyInput: document.getElementById('qtyInput'),
+      priceInput: document.getElementById('priceInput'),
+      placeBtn: document.getElementById('placeBtn'),
+      tickerInput: document.getElementById('tickerInput'),
+      createBtn: document.getElementById('createBtn'),
+      cancelMarket: document.getElementById('cancelMarket'),
+      cancelOrder: document.getElementById('cancelOrder'),
+      cancelBtn: document.getElementById('cancelBtn'),
+    };
+
+    function fmt(value, digits = 4) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number.toFixed(digits) : '-';
+    }
+
+    function pushEvent(html) {
+      console.log(html);
+    }
+
+    function send(payload) {
+      if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
+        return;
+      }
+      state.socket.send(JSON.stringify(payload));
+    }
+
+    function updateActiveMarket(marketId) {
+      state.activeMarket = marketId ? String(marketId) : null;
+      if (state.activeMarket) {
+        els.orderMarket.value = state.activeMarket;
+        els.cancelMarket.value = state.activeMarket;
+      }
+      renderChart();
+    }
+
+    function renderMarkets(markets) {
+      els.markets.innerHTML = '';
+      if (!markets || !markets.length) {
+        els.markets.innerHTML = '<div class="muted small">No markets yet. Create one to get started.</div>';
+        return;
+      }
+
+      for (const market of markets) {
+        const row = document.createElement('div');
+        row.className = 'market-item';
+        row.innerHTML = `
+          <div>
+            <div class="ticker">${market.ticker} <span class="muted">#${market.id}</span></div>
+            <div class="meta">Last price: ${fmt(market.last_price)}</div>
+          </div>
+          <button class="primary" type="button">Open</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          updateActiveMarket(market.id);
+          send({ action: 'subscribe', market_id: Number(market.id) });
+        });
+        els.markets.appendChild(row);
+      }
+    }
+
+    function renderBook(book) {
+      const bids = book?.bids || [];
+      const asks = book?.asks || [];
+
+      els.bids.innerHTML = bids.length
+        ? bids.map(([price, qty]) => `<div class="row"><div>${fmt(price)}</div><div>${fmt(qty)}</div></div>`).join('')
+        : '<div class="row"><div class="muted">No bids</div><div></div></div>';
+      els.asks.innerHTML = asks.length
+        ? asks.map(([price, qty]) => `<div class="row"><div>${fmt(price)}</div><div>${fmt(qty)}</div></div>`).join('')
+        : '<div class="row"><div class="muted">No asks</div><div></div></div>';
+
+      const bid = bids[0];
+      const ask = asks[0];
+      els.bestBid.textContent = bid ? fmt(bid[0]) : '-';
+      els.bestAsk.textContent = ask ? fmt(ask[0]) : '-';
+      els.bidMeta.textContent = bid ? `${fmt(bid[1])} qty at top of book` : 'No bids yet';
+      els.askMeta.textContent = ask ? `${fmt(ask[1])} qty at top of book` : 'No asks yet';
+
+      if (book.market_id) {
+        updateActiveMarket(book.market_id);
+      }
+    }
+
+    function renderChart() {
+      const svg = els.chart;
+      const w = 720;
+      const h = 260;
+      const pad = 22;
+      const marketId = state.activeMarket || 'all';
+      const prices = (state.tradePricesByMarket[marketId] || []).slice(-12);
+      svg.innerHTML = '';
+      els.chartTitle.textContent = state.activeMarket ? `Market #${state.activeMarket}` : 'Past Traded Prices';
+
+      for (let i = 0; i <= 5; i++) {
+        const y = pad + ((h - pad * 2) * i / 5);
+        svg.insertAdjacentHTML('beforeend', `<line x1="${pad}" y1="${y}" x2="${w - pad}" y2="${y}" stroke="#1f1f1f" stroke-width="1"/>`);
+      }
+
+      if (prices.length <= 1) {
+        svg.insertAdjacentHTML('beforeend', `<text x="${pad}" y="${h / 2}" fill="#666" font-size="14">Waiting for trades...</text>`);
+        els.chartMeta.textContent = 'Waiting for trades';
+        return;
+      }
+
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+      const span = Math.max(max - min, 0.0001);
+      const points = prices.map((price, index) => {
+        const x = pad + ((w - pad * 2) * (index / (prices.length - 1)));
+        const y = pad + ((h - pad * 2) * (1 - (price - min) / span));
+        return [x, y];
+      });
+      const d = points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+      const area = `${d} L ${points[points.length - 1][0]} ${h - pad} L ${points[0][0]} ${h - pad} Z`;
+
+      svg.insertAdjacentHTML('beforeend', `<path d="${area}" fill="#0e3030"></path>`);
+      svg.insertAdjacentHTML('beforeend', `<path d="${d}" fill="none" stroke="#86d9d3" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"></path>`);
+      points.forEach(([x, y]) => {
+        svg.insertAdjacentHTML('beforeend', `<circle cx="${x}" cy="${y}" r="3.2" fill="#86d9d3"></circle>`);
+      });
+
+      els.chartMeta.textContent = `Last ${prices.length} fills, range ${fmt(min)} - ${fmt(max)}`;
+    }
+
+    function connect() {
+      const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+      if (state.socket) {
+        state.socket.close();
+      }
+
+      const socket = new WebSocket(url);
+      state.socket = socket;
+
+      socket.addEventListener('open', () => {
+        send({ action: 'list_markets' });
+      });
+
+      socket.addEventListener('message', (event) => {
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          pushEvent(`<strong>Raw:</strong> ${event.data}`);
+          return;
+        }
+
+        if (data.event === 'markets') {
+          renderMarkets(data.markets || []);
+          return;
+        }
+
+        if (data.event === 'market_created') {
+          send({ action: 'list_markets' });
+          return;
+        }
+
+        if (data.event === 'book_update') {
+          renderBook(data);
+          return;
+        }
+
+        if (data.event === 'trade') {
+          const marketKey = String(data.market_id || 'all');
+          if (!state.tradePricesByMarket[marketKey]) {
+            state.tradePricesByMarket[marketKey] = [];
+          }
+          state.tradePricesByMarket[marketKey].push(Number(data.price));
+          if (state.activeMarket === marketKey) {
+            renderChart();
+          }
+          return;
+        }
+
+        if (data.event === 'trade_history') {
+          if (data.trades && data.trades.length) {
+            const marketKey = String(data.market_id || 'all');
+            state.tradePricesByMarket[marketKey] = data.trades.slice().reverse().map((trade) => Number(trade.price));
+            if (state.activeMarket === marketKey) {
+              renderChart();
+            }
+          }
+          return;
+        }
+      });
+    }
+
+    els.buyBtn.addEventListener('click', () => {
+      state.side = 'buy';
+      els.buyBtn.classList.add('active', 'buy');
+      els.sellBtn.classList.remove('active');
+      els.sellBtn.classList.remove('sell');
+    });
+    els.sellBtn.addEventListener('click', () => {
+      state.side = 'sell';
+      els.sellBtn.classList.add('active', 'sell');
+      els.buyBtn.classList.remove('active');
+      els.buyBtn.classList.remove('buy');
+    });
+
+    els.placeBtn.addEventListener('click', () => {
+      const market_id = Number(els.orderMarket.value);
+      const qty = Number(els.qtyInput.value);
+      const price = Number(els.priceInput.value);
+
+      send({
+        action: 'place_order',
+        market_id,
+        side: state.side,
+        type: 'limit',
+        qty,
+        price,
+      });
+    });
+
+    els.createBtn.addEventListener('click', () => {
+      const ticker = els.tickerInput.value.trim();
+      if (!ticker) return;
+      send({ action: 'create_market', ticker });
+      els.tickerInput.value = '';
+    });
+
+    els.cancelBtn.addEventListener('click', () => {
+      const market_id = Number(els.cancelMarket.value);
+      const order_id = Number(els.cancelOrder.value);
+      send({ action: 'cancel_order', market_id, order_id });
+    });
+
+    connect();
+  </script>
+</body>
+</html>

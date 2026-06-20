@@ -1,0 +1,7 @@
+exchange.exe
+exchange.db
+exchange.db-shm
+exchange.db-wal
+*.o
+*.obj
+*.exe
