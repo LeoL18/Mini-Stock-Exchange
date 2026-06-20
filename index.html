@@ -166,29 +166,6 @@
     .book-table.asks .row { color: #ffd0d8; }
     .book-table.bids .row { color: #d0ffe1; }
 
-    .quote-strip {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    .quote-box {
-      border: 1px solid var(--line);
-      background: #111111;
-      padding: 12px 14px;
-    }
-
-    .quote-label {
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: 0.75rem;
-      margin-bottom: 8px;
-    }
-    .quote-value { font-size: 1.25rem; font-weight: 800; }
-    .quote-meta { margin-top: 4px; color: var(--muted); font-size: 0.85rem; }
-
     .trade-grid {
       display: grid;
       gap: 12px;
@@ -253,7 +230,7 @@
 
     @media (max-width: 1120px) {
       .layout { grid-template-columns: 1fr; }
-      .quote-strip, .two-up { grid-template-columns: 1fr; }
+      .two-up { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -270,18 +247,6 @@
               <strong id="chartTitle">No market selected</strong>
             </div>
             <svg id="chart" class="chart" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
-            <div class="quote-strip">
-              <div class="quote-box">
-                <div class="quote-label">Best Bid</div>
-                <div id="bestBid" class="quote-value">-</div>
-                <div id="bidMeta" class="quote-meta">No bids yet</div>
-              </div>
-              <div class="quote-box">
-                <div class="quote-label">Best Offer</div>
-                <div id="bestAsk" class="quote-value">-</div>
-                <div id="askMeta" class="quote-meta">No asks yet</div>
-              </div>
-            </div>
           </div>
         </article>
 
@@ -363,10 +328,6 @@
     const els = {
       chart: document.getElementById('chart'),
       chartTitle: document.getElementById('chartTitle'),
-      bestBid: document.getElementById('bestBid'),
-      bestAsk: document.getElementById('bestAsk'),
-      bidMeta: document.getElementById('bidMeta'),
-      askMeta: document.getElementById('askMeta'),
       asks: document.getElementById('asks'),
       bids: document.getElementById('bids'),
       markets: document.getElementById('markets'),
@@ -441,15 +402,8 @@
         ? bids.map(([price, qty]) => `<div class="row"><div>${fmt(price)}</div><div>${fmt(qty)}</div></div>`).join('')
         : '<div class="row"><div class="muted">No bids</div><div></div></div>';
       els.asks.innerHTML = asks.length
-        ? asks.map(([price, qty]) => `<div class="row"><div>${fmt(price)}</div><div>${fmt(qty)}</div></div>`).join('')
+        ? asks.slice().reverse().map(([price, qty]) => `<div class="row"><div>${fmt(price)}</div><div>${fmt(qty)}</div></div>`).join('')
         : '<div class="row"><div class="muted">No asks</div><div></div></div>';
-
-      const bid = bids[0];
-      const ask = asks[0];
-      els.bestBid.textContent = bid ? fmt(bid[0]) : '-';
-      els.bestAsk.textContent = ask ? fmt(ask[0]) : '-';
-      els.bidMeta.textContent = bid ? `Quantity: ${fmt(bid[1])}` : 'No bids yet';
-      els.askMeta.textContent = ask ? `Quantity: ${fmt(ask[1])}` : 'No asks yet';
 
       if (book.market_id) {
         updateActiveMarket(book.market_id);
