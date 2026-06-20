@@ -268,7 +268,6 @@
           <div class="chart-shell">
             <div class="chart-header">
               <strong id="chartTitle">No market selected</strong>
-              <span id="chartMeta">Waiting for trades</span>
             </div>
             <svg id="chart" class="chart" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
             <div class="quote-strip">
@@ -364,7 +363,6 @@
     const els = {
       chart: document.getElementById('chart'),
       chartTitle: document.getElementById('chartTitle'),
-      chartMeta: document.getElementById('chartMeta'),
       bestBid: document.getElementById('bestBid'),
       bestAsk: document.getElementById('bestAsk'),
       bidMeta: document.getElementById('bidMeta'),
@@ -450,8 +448,8 @@
       const ask = asks[0];
       els.bestBid.textContent = bid ? fmt(bid[0]) : '-';
       els.bestAsk.textContent = ask ? fmt(ask[0]) : '-';
-      els.bidMeta.textContent = bid ? `${fmt(bid[1])} qty at top of book` : 'No bids yet';
-      els.askMeta.textContent = ask ? `${fmt(ask[1])} qty at top of book` : 'No asks yet';
+      els.bidMeta.textContent = bid ? `Quantity: ${fmt(bid[1])}` : 'No bids yet';
+      els.askMeta.textContent = ask ? `Quantity: ${fmt(ask[1])}` : 'No asks yet';
 
       if (book.market_id) {
         updateActiveMarket(book.market_id);
@@ -474,8 +472,7 @@
       }
 
       if (prices.length <= 1) {
-        svg.insertAdjacentHTML('beforeend', `<text x="${pad}" y="${h / 2}" fill="#666" font-size="14">Waiting for trades...</text>`);
-        els.chartMeta.textContent = 'Waiting for trades';
+        svg.insertAdjacentHTML('beforeend', `<text x="${pad}" y="${h - 10}" fill="#666" font-size="12">No trades yet</text>`);
         return;
       }
 
@@ -490,13 +487,23 @@
       const d = points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
       const area = `${d} L ${points[points.length - 1][0]} ${h - pad} L ${points[0][0]} ${h - pad} Z`;
 
+      const labelCount = Math.min(5, prices.length);
+      for (let i = 0; i < labelCount; i++) {
+        const priceIndex = labelCount === 1 ? 0 : Math.round((prices.length - 1) * (i / (labelCount - 1)));
+        const x = pad + ((w - pad * 2) * (priceIndex / (prices.length - 1)));
+        svg.insertAdjacentHTML('beforeend', `<text x="${x}" y="${h - 8}" text-anchor="middle" fill="#8f96aa" font-size="11">Trade ${priceIndex + 1}</text>`);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const value = max - ((max - min) * (i / 4));
+        const y = pad + ((h - pad * 2) * (i / 4));
+        svg.insertAdjacentHTML('beforeend', `<text x="4" y="${y + 4}" fill="#8f96aa" font-size="11">${fmt(value)}</text>`);
+      }
+
       svg.insertAdjacentHTML('beforeend', `<path d="${area}" fill="#0e3030"></path>`);
       svg.insertAdjacentHTML('beforeend', `<path d="${d}" fill="none" stroke="#86d9d3" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"></path>`);
       points.forEach(([x, y]) => {
         svg.insertAdjacentHTML('beforeend', `<circle cx="${x}" cy="${y}" r="3.2" fill="#86d9d3"></circle>`);
       });
-
-      els.chartMeta.textContent = `Last ${prices.length} fills, range ${fmt(min)} - ${fmt(max)}`;
     }
 
     function connect() {
